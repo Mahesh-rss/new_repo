@@ -59,9 +59,9 @@ const char *filePath = "/CCMS/Meter_Readings.txt";
 SPIClass spi2(HSPI);  //SD Card
 
 /*Version URL*/
-const char *version_url = "https://raw.githubusercontent.com/NandeepYadav/OTA_Repo/master/version.txt";
+const char *version_url = "https://raw.githubusercontent.com/Mahesh-rss/OTA_Repo/main/version.txt";
 /*Firmware URL*/
-const char *firmware_url = "https://raw.githubusercontent.com/NandeepYadav/OTA_Repo/master/OTA.ino.bin";
+const char *firmware_url = "https://raw.githubusercontent.com/Mahesh-rss/OTA_Repo/main/OTA.ino.bin";
 const char *server = "124.40.247.18";              // Your Spring Boot server
 const char *versionResource = "/dblayer/version";  // Version check endpoint
 const char *firmwareResource = "/dblayer/ota";     // Firmware update endpoint
@@ -194,7 +194,7 @@ char *username;
 char *password;
 uint16_t mqtt_port;
 
-const char apn[] = "airtelgprs.com";  //APN automatically detects for 4G SIM IN MOST CASES, IF NOT DETECTED, THEN ENTER APN
+const char apn[] = "";  //APN automatically detects for 4G SIM IN MOST CASES, IF NOT DETECTED, THEN ENTER APN
 
 #ifdef DUMP_AT_COMMANDS
 #include <StreamDebugger.h>
@@ -862,7 +862,7 @@ void check4Gmodule() {
     }
   }
 
-  raiseModemBaud(115200);
+  raiseModemBaud(460800);
   // Restart takes quite some time
   // To skip it, call init() instead of restart()
 
@@ -3905,9 +3905,35 @@ String decryptString(const String &encryptedText, const byte *key, const byte *i
 
 void enableGPS() {
   Serial.println("Enabling GPS module...");
+
+  while (SerialAT.available()) SerialAT.read();
+  SerialAT.println("AT+QGPS?");
+  gpsData = "";
+  unsigned long start = millis();
+  bool done = false;
+  while (millis() - start < 2000 && !done) {
+    while (SerialAT.available()) {
+      gpsData += (char)SerialAT.read();
+      if (gpsData.indexOf("OK") >= 0 || gpsData.indexOf("ERROR") >= 0) {
+        done = true;
+        break;
+      }
+    }
+    delay(10);
+  }
+
+  if (gpsData.indexOf("+QGPS: 1") >= 0) {
+    Serial.println("Already enabled");
+    return;
+  }
+
   SerialAT.println("AT+QGPS=1");
   delay(2000);
   gpsData = SerialAT.readString();
+  if (gpsData.indexOf("ERROR") >= 0) {
+    Serial.println("Already enabled");
+    return;
+  }
   Serial.print("GPS Enable Response: ");
   Serial.println(gpsData);
 }
